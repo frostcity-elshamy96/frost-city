@@ -1,0 +1,270 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>مدينة الصقيع - لعبة بقاء وبناء</title>
+<meta name="description" content="ابني مدينتك في عاصفة الصقيع: اجمع موارد، طوّر الفرن، وخلّي الناجين أحياء 15 يوم.">
+<style>
+.fz-root { position: relative; color: #eef6ff; background: linear-gradient(180deg, #0e2236, #1d3b57); border-radius: 18px; padding: 12px; max-width: 520px; margin: 0 auto; font-family: system-ui, "Segoe UI", Tahoma, "Noto Sans Arabic", sans-serif; direction: rtl; }
+.fz-root *, .fz-root *::before, .fz-root *::after { box-sizing: border-box; }
+.fz-scene { width: 100%; height: auto; display: block; border-radius: 14px; aspect-ratio: 720 / 460; background: #0b1b30; }
+.fz-sub { color: #9db8d0; font-size: 14px; margin: 10px 0 0; }
+.fz-warm { margin: 8px 0; padding: 10px 12px; border-radius: 12px; font-weight: 700; }
+.fz-warm.ok { background: rgba(255,159,67,.22); border: 1px solid rgba(255,159,67,.5); }
+.fz-warm.bad { background: rgba(90,160,230,.22); border: 1px solid rgba(120,180,240,.5); }
+.fz-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 8px 0; }
+.fz-stat { background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.16); border-radius: 12px; padding: 8px 4px; text-align: center; font-size: 15px; }
+.fz-stat b { display: block; font-size: 18px; }
+.fz-prog { height: 8px; border-radius: 6px; background: rgba(255,255,255,.12); overflow: hidden; margin: 6px 0 12px; }
+.fz-prog div { height: 100%; width: 0; background: linear-gradient(90deg, #6fd3ff, #fff); transition: width .4s; }
+.fz-row { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
+.fz-btn { flex: 1; min-height: 48px; padding: 10px 12px; font: inherit; font-weight: 700; color: #eef6ff; background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.16); border-radius: 14px; cursor: pointer; touch-action: manipulation; }
+.fz-btn:active { transform: scale(.97); }
+.fz-ghost { background: transparent; }
+.fz-pri { background: #ff9f43; color: #2a1500; border-color: transparent; }
+.fz-btn:disabled { opacity: .4; cursor: not-allowed; }
+.fz-list { display: flex; flex-direction: column; gap: 8px; margin: 12px 0; }
+.fz-b { display: flex; align-items: center; gap: 10px; padding: 10px; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.16); border-radius: 14px; }
+.fz-ic { font-size: 30px; width: 40px; text-align: center; }
+.fz-tx { flex: 1; font-size: 14px; }
+.fz-tx small { color: #9db8d0; display: block; }
+.fz-b .fz-btn { flex: 0 0 auto; min-height: 44px; font-size: 13px; }
+.fz-b.can .fz-btn { background: #ff9f43; color: #2a1500; border-color: transparent; }
+.fz-log { list-style: none; padding: 0; margin: 12px 0 4px; color: #9db8d0; font-size: 14px; }
+.fz-log li { padding: 4px 0; border-bottom: 1px solid rgba(255,255,255,.12); }
+.fz-modal { position: absolute; inset: 0; z-index: 10; background: rgba(0,0,0,.65); display: flex; align-items: center; justify-content: center; padding: 16px; border-radius: 18px; }
+.fz-modal[hidden] { display: none; }
+.fz-card { background: #16324b; border: 1px solid rgba(255,255,255,.2); border-radius: 18px; padding: 20px; width: 100%; text-align: center; }
+.fz-card h2 { margin: 0 0 8px; font-size: 22px; }
+.fz-choices { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+.fz-pop { position: absolute; z-index: 5; pointer-events: none; font-weight: 800; color: #ffd27a; animation: fzup .8s ease-out forwards; }
+@keyframes fzup { from { opacity: 1; transform: translateY(0); } to { opacity: 0; transform: translateY(-40px); } }
+.fz-toast { position: absolute; z-index: 12; top: 8px; left: 50%; transform: translateX(-50%); background: #ffd27a; color: #2a1500; font-weight: 800; padding: 8px 14px; border-radius: 20px; animation: fzt 2.6s forwards; }
+@keyframes fzt { 0% { opacity: 0; } 10%, 85% { opacity: 1; } 100% { opacity: 0; } }
+
+</style>
+<style>body { margin: 0; background: #0b1b30; padding: 10px; }</style>
+<!--
+  ADSENSE (اختياري): بعد ما حسابك يتفعل والموقع يتوافق، حط سكربت أدسنس الأساسي هنا داخل <head>.
+  الكود بتاخده من حسابك في AdSense. مفيش كود إعلانات حقيقي في الملفات دي.
+  <script async src="PASTE_YOUR_ADSENSE_SCRIPT_URL_FROM_YOUR_ACCOUNT"></script>
+-->
+</head>
+<body>
+<h1 style="color:#eef6ff;text-align:center;font:700 26px system-ui;margin:6px 0">❄️ مدينة الصقيع</h1>
+<div id="game"></div>
+
+<!-- مسافة أمان: سياسة AdSense بتنصح تبعد إعلانات المحتوى 150 بكسل على الأقل عن مكان اللعب -->
+<div style="height:160px" aria-hidden="true"></div>
+
+<!-- ===== مكان الإعلان (فاضي عن قصد) =====
+     بعد موافقة AdSense: حط هنا وحدة الإعلان اللي بتنسخها من حسابك (<ins class="adsbygoogle" ...></ins>
+     وبعدها سطر (adsbygoogle = window.adsbygoogle || []).push({});).
+     متكتبش جنبه "اضغط على الإعلان" أو أي حاجة بتشجع على الضغط. -->
+<aside id="ad-slot" aria-label="مساحة إعلانية" style="text-align:center"></aside>
+
+<p style="color:#9db8d0;font:12px system-ui;text-align:center">لعبة أصلية. التقدم بيتحفظ تلقائياً على جهازك.</p>
+<script>
+/* مدينة الصقيع - لعبة أصلية بدون مكتبات. */
+(function (root) {
+  var DAY = 20, WIN_DAY = 15, SAVE_KEY = 'frost-city-save-v2';
+  var NAMES = {
+    furn: { icon: '🔥', name: 'فرن التدفئة', desc: 'بيدفي المدينة وبيحرق فحم' },
+    wood: { icon: '🪓', name: 'مخيم الحطابين', desc: 'خشب كل ثانية' },
+    coal: { icon: '⛏️', name: 'منجم الفحم', desc: 'فحم للفرن' },
+    hunt: { icon: '🍖', name: 'كوخ الصيادين', desc: 'أكل للناجين' },
+    house: { icon: '🏠', name: 'بيوت', desc: '+4 أماكن لكل مستوى' }
+  };
+  var ORDER = ['furn', 'wood', 'coal', 'hunt', 'house'];
+
+  function fresh() {
+    return { wood: 15, coal: 10, food: 12, pop: 3, lv: { wood: 1, coal: 0, hunt: 1, house: 0, furn: 1 }, t: 0, cold: 0, hunger: 0, grow: 0, dead: 0, over: '', ev: 0, ach: {}, log: ['وصلت المدينة المتجمدة. ولّع الفرن واجمع موارد.'] };
+  }
+  function cost(b, l) {
+    var base = { wood: 10, coal: 12, hunt: 12, house: 18, furn: 25 }[b];
+    return { wood: Math.round(base * Math.pow(1.75, l)), coal: b === 'furn' ? Math.round(8 * Math.pow(1.8, l)) : 0 };
+  }
+  function day(s) { return Math.floor(s.t / DAY) + 1; }
+  function temp(s) { return -10 - 4 * (day(s) - 1); }
+  function need(s) { return Math.ceil(-temp(s) / 12); }
+  function cap(s) { return 4 + 4 * s.lv.house; }
+  function warm(s) { return s.lv.furn > 0 && s.coal > 0; }
+  function isOk(s) { return warm(s) && s.lv.furn >= need(s); }
+  function pushLog(s, m) { s.log.push(m); if (s.log.length > 30) s.log.shift(); }
+
+  function tick(s) {
+    if (s.over) return s;
+    s.t += 1;
+    s.wood += s.lv.wood;
+    s.coal += 0.6 * s.lv.coal;
+    s.food += 0.8 * s.lv.hunt;
+    s.coal = Math.max(0, s.coal - 0.3 * s.lv.furn);
+    s.food -= s.pop * 0.1;
+    var ok = isOk(s);
+    if (!ok) {
+      s.cold += 1;
+      if (s.cold >= 3) { s.cold = 0; if (s.pop > 0) { s.pop -= 1; s.dead += 1; pushLog(s, '❄️ البرد قتل ناجي. حسّن الفرن أو وفّر فحم!'); } }
+    } else s.cold = 0;
+    if (s.food <= 0) {
+      s.food = 0; s.hunger += 1;
+      if (s.hunger >= 3) { s.hunger = 0; if (s.pop > 0) { s.pop -= 1; s.dead += 1; pushLog(s, '🍖 ناجي مات من الجوع.'); } }
+    } else s.hunger = 0;
+    if (ok && s.food > 3 && s.pop < cap(s)) {
+      s.grow += 1;
+      if (s.grow >= 5) { s.grow = 0; s.pop += 1; pushLog(s, '👤 ناجي جديد انضم للمدينة.'); }
+    }
+    if (s.t % DAY === 0) pushLog(s, '☀️ بدأ اليوم ' + day(s) + '. الحرارة ' + temp(s) + '°، محتاج فرن مستوى ' + need(s) + '.');
+    if (s.pop <= 0) { s.over = 'lose'; pushLog(s, 'المدينة اتجمدت. خسرت.'); }
+    else if (day(s) > WIN_DAY) { s.over = 'win'; pushLog(s, 'عدّيت العاصفة! المدينة عاشت 🎉'); }
+    return s;
+  }
+
+  /* أحداث عشوائية بقرارين */
+  var EVENTS = [
+    { t: '🐺 ذئاب قريبة', x: 'قطيع ذئاب حوالين المخيم.', a: ['ارمي لهم أكل (-6 أكل)', function (s) { s.food = Math.max(0, s.food - 6); return 'الذئاب مشيت.'; }], b: ['واجههم', function (s) { if (Math.random() < 0.5 && s.pop > 1) { s.pop -= 1; s.dead += 1; return 'خسرت ناجي في المواجهة.'; } s.food += 8; return 'طردتهم وخدت لحم (+8 أكل).'; }] },
+    { t: '🧳 قافلة مسافرين', x: 'مسافرين تعبانين عايزين مأوى.', a: ['استقبلهم (-4 أكل)', function (s) { if (s.pop + 2 <= cap(s) + 2) { s.food = Math.max(0, s.food - 4); s.pop += 2; return '+2 ناجي انضموا.'; } return 'مفيش مكان.'; }], b: ['ارفض', function () { return 'مشيوا.'; }] },
+    { t: '🌨️ عاصفة مفاجئة', x: 'ريح قوية بتسحب الدفا.', a: ['ولّع حطب زيادة (-12 خشب)', function (s) { s.wood = Math.max(0, s.wood - 12); return 'عدّت من غير خسارة.'; }], b: ['استحمل', function (s) { s.coal = Math.floor(s.coal * 0.7); return 'خسرت 30% من الفحم.'; }] },
+    { t: '📦 مخبأ قديم', x: 'لقيت صندوق تحت التلج.', a: ['افتحه', function (s) { s.wood += 18; s.coal += 8; return '+18 خشب و+8 فحم.'; }], b: ['سيبه', function () { return 'سيبته.'; }] },
+    { t: '🦌 قطيع غزلان', x: 'غزلان على حافة الغابة.', a: ['اصطادها', function (s) { s.food += 16; return '+16 أكل.'; }], b: ['سيبها', function () { return 'عدّت.'; }] }
+  ];
+
+  var api = { fresh: fresh, tick: tick, cost: cost, need: need, cap: cap, day: day, isOk: isOk, temp: temp, WIN_DAY: WIN_DAY, DAY: DAY, NAMES: NAMES, ORDER: ORDER, EVENTS: EVENTS };
+  if (typeof module !== 'undefined') module.exports = api;
+  if (typeof document === 'undefined') return;
+
+  /* ====== الواجهة ====== */
+  api.init = function (el) {
+    var s = null;
+    try { var r = localStorage.getItem(SAVE_KEY); if (r) { var o = JSON.parse(r); if (o && o.lv && !o.over) s = o; } } catch (e) {}
+    s = s || fresh();
+    var speed = 1, paused = false, timer = null, alive = true, pending = null;
+    el.classList.add('fz-root');
+    el.innerHTML =
+      '<canvas class="fz-scene" width="720" height="460"></canvas>' +
+      '<div class="fz-sub"></div><div class="fz-warm" role="status"></div>' +
+      '<div class="fz-stats"></div><div class="fz-prog"><div></div></div>' +
+      '<div class="fz-row"><button type="button" class="fz-btn" data-g="wood">🪓 اقطع خشب</button><button type="button" class="fz-btn" data-g="coal">⛏️ احفر فحم</button><button type="button" class="fz-btn" data-g="food">🍖 اصطاد</button></div>' +
+      '<div class="fz-list"></div>' +
+      '<div class="fz-row"><button type="button" class="fz-btn fz-ghost" data-a="pause">⏸ وقف</button><button type="button" class="fz-btn fz-ghost" data-a="speed">⏩ x1</button><button type="button" class="fz-btn fz-ghost" data-a="reset">ابدأ من جديد</button></div>' +
+      '<ul class="fz-log"></ul>' +
+      '<div class="fz-modal" hidden><div class="fz-card"><h2></h2><p></p><div class="fz-choices"></div></div></div>';
+    var q = function (c) { return el.querySelector(c); };
+    var cv = q('.fz-scene'), cx = cv.getContext('2d');
+    function save() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(s)); } catch (e) {} }
+
+    function modal(title, text, choices) {
+      q('.fz-modal h2').textContent = title; q('.fz-modal p').textContent = text;
+      var box = q('.fz-choices'); box.innerHTML = '';
+      choices.forEach(function (c) { var b = document.createElement('button'); b.type = 'button'; b.className = 'fz-btn fz-pri'; b.textContent = c[0]; b.onclick = function () { q('.fz-modal').hidden = true; pending = null; c[1](); render(); loop(); }; box.appendChild(b); });
+      q('.fz-modal').hidden = false;
+    }
+    function maybeEvent() {
+      if (s.over || s.t < 12 || s.t % 28 !== 0) return;
+      var e = EVENTS[(s.t / 28 + s.ev) % EVENTS.length | 0]; s.ev += 1; pending = e; clearInterval(timer);
+      var mk = function (ch) { return [ch[0], function () { pushLog(s, e.t.split(' ')[0] + ' ' + ch[1](s)); save(); }]; };
+      modal(e.t, e.x, [mk(e.a), mk(e.b)]);
+    }
+    function toast(text) { var d = document.createElement('div'); d.className = 'fz-toast'; d.textContent = text; el.appendChild(d); setTimeout(function () { d.remove(); }, 2600); }
+    function checkAch() {
+      var list = [['f3', s.lv.furn >= 3, '🏅 فرن مستوى 3'], ['p10', s.pop >= 10, '🏅 10 ناجين'], ['d8', day(s) >= 8, '🏅 وصلت اليوم 8'], ['h3', s.lv.house >= 3, '🏅 قرية صغيرة']];
+      list.forEach(function (a) { if (a[1] && !s.ach[a[0]]) { s.ach[a[0]] = 1; toast(a[2]); } });
+    }
+    function render() {
+      var ok = isOk(s), f = Math.floor;
+      q('.fz-sub').textContent = 'يوم ' + Math.min(day(s), WIN_DAY) + ' من ' + WIN_DAY + ' · الحرارة ' + temp(s) + '°';
+      var w = q('.fz-warm'); w.className = 'fz-warm ' + (ok ? 'ok' : 'bad');
+      w.textContent = ok ? '🔥 المدينة دافية' : (s.lv.furn >= need(s) ? '🥶 الفرن مطفي، مفيش فحم!' : '🥶 الجو أبرد من الفرن! محتاج مستوى ' + need(s));
+      q('.fz-stats').innerHTML = [['👥', s.pop + '/' + cap(s)], ['🪵', f(s.wood)], ['⚫', f(s.coal)], ['🍖', f(s.food)]].map(function (a) { return '<div class="fz-stat">' + a[0] + '<b>' + a[1] + '</b></div>'; }).join('');
+      q('.fz-prog div').style.width = Math.min(100, s.t / (DAY * WIN_DAY) * 100) + '%';
+      q('.fz-list').innerHTML = ORDER.map(function (b) {
+        var c = cost(b, s.lv[b]), can = s.wood >= c.wood && s.coal >= c.coal && !s.over, n = NAMES[b];
+        return '<div class="fz-b' + (can ? ' can' : '') + '"><div class="fz-ic">' + n.icon + '</div><div class="fz-tx"><b>' + n.name + '</b> · مستوى ' + s.lv[b] + '<small>' + n.desc + '</small></div><button type="button" class="fz-btn" data-up="' + b + '"' + (can ? '' : ' disabled') + '>' + (s.lv[b] === 0 ? 'ابني' : 'طوّر') + ': 🪵' + c.wood + (c.coal ? ' ⚫' + c.coal : '') + '</button></div>';
+      }).join('');
+      q('.fz-log').innerHTML = s.log.slice(-4).reverse().map(function (l) { return '<li>' + l + '</li>'; }).join('');
+      if (s.over) {
+        var stars = s.over === 'win' ? (s.pop >= 20 ? '⭐⭐⭐' : s.pop >= 10 ? '⭐⭐' : '⭐') : '';
+        modal(s.over === 'win' ? '🎉 كسبت! ' + stars : '💀 المدينة اتجمدت', s.over === 'win' ? 'عدّيت ' + WIN_DAY + ' يوم وعاش ' + s.pop + ' ناجي، ومات ' + s.dead + '.' : 'عدّيت ' + (day(s) - 1) + ' يوم. طوّر الفرن بدري وخزّن فحم.', [['العب تاني', restart]]);
+        try { localStorage.removeItem(SAVE_KEY); } catch (e) {}
+      }
+      checkAch();
+    }
+    function loop() {
+      clearInterval(timer);
+      if (s.over || paused || pending || !alive) return;
+      timer = setInterval(function () { tick(s); maybeEvent(); render(); if (s.t % 5 === 0) save(); if (s.over || pending) clearInterval(timer); }, 1000 / speed);
+    }
+    function restart() { s = fresh(); speed = 1; paused = false; pending = null; q('.fz-modal').hidden = true; save(); el.querySelector('[data-a=speed]').textContent = '⏩ x1'; el.querySelector('[data-a=pause]').textContent = '⏸ وقف'; render(); loop(); }
+    el.addEventListener('click', function (e) {
+      var t = e.target.closest('button'); if (!t || !el.contains(t)) return;
+      var g = t.getAttribute('data-g'), u = t.getAttribute('data-up'), a = t.getAttribute('data-a');
+      if (s.over || pending) { return; }
+      if (g) { var n = g === 'wood' ? 3 : 2; s[g] += n; var p = document.createElement('div'); p.className = 'fz-pop'; p.textContent = '+' + n; var rc = t.getBoundingClientRect(), re = el.getBoundingClientRect(); p.style.left = (rc.left - re.left + rc.width / 2) + 'px'; p.style.top = (rc.top - re.top) + 'px'; el.appendChild(p); setTimeout(function () { p.remove(); }, 850); render(); }
+      if (u) { var c = cost(u, s.lv[u]); if (s.wood >= c.wood && s.coal >= c.coal) { s.wood -= c.wood; s.coal -= c.coal; s.lv[u] += 1; pushLog(s, NAMES[u].icon + ' ' + NAMES[u].name + ' بقى مستوى ' + s.lv[u]); save(); render(); } }
+      if (a === 'pause') { paused = !paused; t.textContent = paused ? '▶️ كمّل' : '⏸ وقف'; loop(); }
+      if (a === 'speed') { speed = speed === 1 ? 4 : 1; t.textContent = '⏩ x' + speed; loop(); }
+      if (a === 'reset') { if (!window.confirm || window.confirm('تبدأ من جديد؟ التقدم الحالي هيتمسح.')) restart(); }
+    });
+
+    /* ====== المشهد ====== */
+    var W = 720, H = 460, flakes = [], folk = [], stars = [], t0 = 0, i;
+    for (i = 0; i < 110; i++) flakes.push({ x: Math.random() * W, y: Math.random() * H, r: 1 + Math.random() * 2.6, v: 0.6 + Math.random() * 1.6 });
+    for (i = 0; i < 18; i++) folk.push({ x: 200 + Math.random() * 320, d: Math.random() < .5 ? -1 : 1, sp: .15 + Math.random() * .3, ph: Math.random() * 6 });
+    for (i = 0; i < 40; i++) stars.push([Math.random() * W, Math.random() * 200, Math.random() * 1.4 + .3]);
+    var hills = [[0, 300], [90, 270], [200, 285], [330, 250], [450, 280], [580, 255], [720, 290]];
+    function house(x, y, sz, lit) {
+      cx.fillStyle = '#3b4a5f'; cx.fillRect(x, y - sz, sz * 1.2, sz);
+      cx.fillStyle = '#eef6ff'; cx.beginPath(); cx.moveTo(x - 4, y - sz); cx.lineTo(x + sz * .6, y - sz - sz * .55); cx.lineTo(x + sz * 1.2 + 4, y - sz); cx.fill();
+      cx.fillStyle = lit ? '#ffd27a' : '#1a2535'; cx.fillRect(x + sz * .3, y - sz * .7, sz * .35, sz * .4);
+      if (lit) { cx.fillStyle = 'rgba(255,200,100,.18)'; cx.beginPath(); cx.arc(x + sz * .47, y - sz * .5, sz * .9, 0, 6.3); cx.fill(); }
+    }
+    function draw(ts) {
+      if (!alive) return;
+      var ok = isOk(s), d = day(s), k = ts / 1000, i;
+      var g = cx.createLinearGradient(0, 0, 0, 300); g.addColorStop(0, ok ? '#0b1b30' : '#0a1626'); g.addColorStop(.7, '#1d4a66'); g.addColorStop(1, '#3a7a8c');
+      cx.fillStyle = g; cx.fillRect(0, 0, W, H);
+      cx.fillStyle = '#fff'; stars.forEach(function (a) { cx.globalAlpha = .4 + .5 * Math.abs(Math.sin(k + a[0])); cx.fillRect(a[0], a[1], a[2], a[2]); }); cx.globalAlpha = 1;
+      for (i = 0; i < 3; i++) { var ag = cx.createLinearGradient(0, 40, 0, 190); var col = i === 1 ? '160,90,255' : '60,255,170'; ag.addColorStop(0, 'rgba(' + col + ',0)'); ag.addColorStop(.5, 'rgba(' + col + ',' + (.16 - d * .006) + ')'); ag.addColorStop(1, 'rgba(' + col + ',0)'); cx.fillStyle = ag; cx.beginPath(); cx.moveTo(0, 190); for (var x = 0; x <= W; x += 30) cx.lineTo(x, 80 + i * 22 + Math.sin(x / 90 + k * .5 + i) * 26); cx.lineTo(W, 190); cx.fill(); }
+      cx.fillStyle = '#f5f1d8'; cx.beginPath(); cx.arc(600, 70, 20, 0, 6.3); cx.fill(); cx.fillStyle = '#0b1b30'; cx.beginPath(); cx.arc(608, 66, 18, 0, 6.3); cx.fill();
+      cx.fillStyle = '#2b4a63'; cx.beginPath(); cx.moveTo(0, 300); hills.forEach(function (h) { cx.lineTo(h[0], h[1] - 70); }); cx.lineTo(W, 300); cx.fill();
+      cx.fillStyle = '#d9e8f2'; cx.beginPath(); cx.moveTo(0, 460); cx.lineTo(0, 300); hills.forEach(function (h) { cx.lineTo(h[0], h[1]); }); cx.lineTo(W, 460); cx.fill();
+      var gg = cx.createLinearGradient(0, 300, 0, 460); gg.addColorStop(0, 'rgba(255,255,255,.0)'); gg.addColorStop(1, 'rgba(140,175,200,.6)'); cx.fillStyle = gg; cx.fillRect(0, 300, W, 160);
+      var gy = 380;
+      for (i = 0; i < Math.min(8, s.lv.house); i++) { var hx = 60 + i * 72 + (i % 2) * 6, hy = gy + 36 + (i % 2) * 14; house(hx, hy, 34 + (i % 3) * 4, ok); }
+      var wl = Math.min(6, s.lv.wood); for (i = 0; i < wl; i++) { cx.fillStyle = '#7a5230'; cx.fillRect(30 + i * 9, gy + 40 - (i % 3) * 7, 8, 7); cx.fillStyle = '#c8995e'; cx.fillRect(30 + i * 9 + 2, gy + 41 - (i % 3) * 7, 4, 2); }
+      if (s.lv.coal > 0) { cx.fillStyle = '#10161f'; cx.beginPath(); cx.arc(650, gy + 42, 24, Math.PI, 0); cx.fill(); cx.fillStyle = '#4a3b2a'; cx.fillRect(630, gy + 34, 40, 4); for (i = 0; i < Math.min(5, s.lv.coal); i++) { cx.fillStyle = '#222'; cx.beginPath(); cx.arc(620 - i * 8, gy + 48, 4, 0, 6.3); cx.fill(); } }
+      if (s.lv.hunt > 0) { cx.fillStyle = '#8b5a3c'; cx.beginPath(); cx.moveTo(540, gy + 50); cx.lineTo(570, gy + 8); cx.lineTo(600, gy + 50); cx.fill(); cx.fillStyle = '#1a1208'; cx.beginPath(); cx.moveTo(562, gy + 50); cx.lineTo(570, gy + 28); cx.lineTo(578, gy + 50); cx.fill(); for (i = 0; i < Math.min(4, s.lv.hunt); i++) { cx.fillStyle = '#b34a3a'; cx.fillRect(540 + i * 10, gy + 56, 6, 10); } }
+      var fl = s.lv.furn, fh = 40 + fl * 8, fx = 330, fyb = gy + 54;
+      cx.fillStyle = '#4b5663'; cx.fillRect(fx, fyb - fh, 56, fh); cx.fillStyle = '#39424d'; cx.fillRect(fx + 38, fyb - fh - 26, 12, 28);
+      cx.fillStyle = '#c5ced8'; cx.fillRect(fx - 4, fyb - fh - 4, 64, 6);
+      if (warm(s)) {
+        var fr = 10 + fl * 2.2 + Math.sin(k * 14) * 2;
+        var fg = cx.createRadialGradient(fx + 28, fyb - 14, 2, fx + 28, fyb - 14, 90 + fl * 14); fg.addColorStop(0, 'rgba(255,170,70,.55)'); fg.addColorStop(1, 'rgba(255,120,40,0)'); cx.fillStyle = fg; cx.fillRect(0, 200, W, 260);
+        cx.fillStyle = '#ff7a1a'; cx.beginPath(); cx.arc(fx + 28, fyb - 14, fr, 0, 6.3); cx.fill(); cx.fillStyle = '#ffd36b'; cx.beginPath(); cx.arc(fx + 28, fyb - 12, fr * .55, 0, 6.3); cx.fill();
+        for (i = 0; i < 5; i++) { var sy = (k * 30 + i * 22) % 110; cx.fillStyle = 'rgba(230,235,245,' + (.5 - sy / 240) + ')'; cx.beginPath(); cx.arc(fx + 44 + Math.sin(k + i) * 6 + sy * .12, fyb - fh - 26 - sy, 5 + sy / 14, 0, 6.3); cx.fill(); }
+      } else { cx.fillStyle = '#1b222b'; cx.beginPath(); cx.arc(fx + 28, fyb - 14, 10, 0, 6.3); cx.fill(); }
+      var n = Math.min(folk.length, s.pop);
+      for (i = 0; i < n; i++) {
+        var p = folk[i];
+        if (ok) { p.x += p.d * p.sp; if (p.x < 40 || p.x > 680) p.d *= -1; } else { var target = fx + 28 + (i % 6 - 2.5) * 10; p.x += (target - p.x) * .02; }
+        var py = gy + 52 + (i % 3) * 9 + (ok ? Math.abs(Math.sin(k * 6 + p.ph)) * -2 : 0);
+        cx.fillStyle = ok ? '#e8a54b' : '#7fb2e6'; cx.fillRect(p.x - 3, py - 12, 6, 10);
+        cx.fillStyle = '#f2d2b0'; cx.beginPath(); cx.arc(p.x, py - 15, 3.5, 0, 6.3); cx.fill();
+      }
+      var wind = Math.min(5, .5 + (d - 1) * .3);
+      cx.fillStyle = 'rgba(255,255,255,.85)';
+      flakes.forEach(function (f) { f.y += f.v; f.x += wind * f.v * .6; if (f.y > H) { f.y = -4; f.x = Math.random() * W; } if (f.x > W) f.x = 0; cx.beginPath(); cx.arc(f.x, f.y, f.r, 0, 6.3); cx.fill(); });
+      var vg = cx.createRadialGradient(W / 2, H / 2, 120, W / 2, H / 2, 430); vg.addColorStop(0, 'rgba(120,180,255,0)'); vg.addColorStop(1, 'rgba(150,200,255,' + (ok ? Math.min(.35, .05 + d * .02) : .6) + ')'); cx.fillStyle = vg; cx.fillRect(0, 0, W, H);
+      requestAnimationFrame(draw);
+    }
+    requestAnimationFrame(draw);
+    render(); loop();
+    return function destroy() { alive = false; clearInterval(timer); };
+  };
+  root.FrostGame = api;
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>FrostGame.init(document.getElementById('game'));</script>
+</body>
+</html>
